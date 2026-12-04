@@ -1,0 +1,14 @@
+allowBuilds:
+  electron: true
+  esbuild: true
+  sharp: true
+  onnxruntime-node: true
+  protobufjs: true
+  tesseract.js: true
+onlyBuiltDependencies:
+  - electron
+  - esbuild
+  - sharp
+  - onnxruntime-node
+  - protobufjs
+  - tesseract.js
