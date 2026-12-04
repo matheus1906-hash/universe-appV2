@@ -1,12 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {
-  AutoModel,
-  AutoProcessor,
-  env as hfEnv,
-  pipeline,
-  RawImage,
-} from '@huggingface/transformers';
+import type { RawImage } from '@huggingface/transformers';
 import sharp from 'sharp';
 import { createWorker } from 'tesseract.js';
 import type { ToolExecutionContext, ToolExecutor } from '../job-runner';
@@ -17,9 +11,19 @@ import { probeMediaFile } from './media';
 const RNNOISE_MODEL_URL =
   'https://raw.githubusercontent.com/GregorR/rnnoise-models/master/conjoined-burgers-2018-08-28/cb.rnnn';
 
-function configureHfCache(modelsDir: string): void {
+type HfModule = typeof import('@huggingface/transformers');
+let hfModule: HfModule | undefined;
+
+/**
+ * Carrega o Transformers.js (e o onnxruntime nativo) só quando uma ferramenta de IA é usada.
+ * Assim, se a DLL nativa falhar no Windows, o app abre normalmente e só a ferramenta de IA mostra o erro.
+ */
+async function configureHfCache(modelsDir: string): Promise<HfModule> {
+  hfModule ??= await import('@huggingface/transformers');
+  const hfEnv = hfModule.env;
   hfEnv.cacheDir = path.join(modelsDir, 'hf');
   hfEnv.allowLocalModels = true;
+  return hfModule;
 }
 
 function formatSrtTime(seconds: number): string {
@@ -90,7 +94,7 @@ async function runWhisperTranscription(
   ctx: ToolExecutionContext,
   inputPath: string,
 ): Promise<{ text: string; chunks: WhisperChunk[] }> {
-  configureHfCache(ctx.engines.modelsDir);
+  const { AutoModel, AutoProcessor, pipeline, RawImage } = await configureHfCache(ctx.engines.modelsDir);
   const language = String(ctx.params.language ?? 'portuguese');
   const modelSize = String(ctx.params.modelSize ?? 'tiny') === 'base' ? 'base' : 'tiny';
   const modelId =
@@ -250,7 +254,7 @@ export const aiExecutors: Record<string, ToolExecutor> = {
     const input = ctx.artifacts[0];
     if (!input?.filePath) throw new Error('Selecione uma imagem para remover o fundo.');
 
-    configureHfCache(ctx.engines.modelsDir);
+    const { AutoModel, AutoProcessor, pipeline, RawImage } = await configureHfCache(ctx.engines.modelsDir);
     ctx.reportProgress(15, 'Carregando modelo local de recorte (RMBG-1.4)…');
 
     const progressCb = (info: { status?: string; progress?: number }) => {
@@ -334,7 +338,7 @@ export const aiExecutors: Record<string, ToolExecutor> = {
     if (!input?.filePath) throw new Error('Selecione uma imagem para ampliar.');
 
     const targetScale = String(ctx.params.scale ?? '2') === '4' ? 4 : 2;
-    configureHfCache(ctx.engines.modelsDir);
+    const { AutoModel, AutoProcessor, pipeline, RawImage } = await configureHfCache(ctx.engines.modelsDir);
 
     ctx.reportProgress(15, 'Carregando modelo de super-resolução (Swin2SR)…');
     const upscaler = await pipeline('image-to-image', 'Xenova/swin2SR-classical-sr-x2-64', {

@@ -1,6 +1,6 @@
 {
   "name": "universe",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Aplicação desktop universal local-first com 70 ferramentas essenciais em interface espacial estilo Apple.",
   "main": "./out/main/index.js",
   "private": true,
@@ -14,7 +14,7 @@
     "test:watch": "vitest",
     "postinstall": "node scripts/ensure-electron.mjs",
     "license:keygen": "node scripts/license-keygen.mjs",
-    "dist:win": "electron-vite build && electron-builder --win portable --x64"
+    "dist:win": "electron-vite build && electron-builder --win --x64"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.5.1",

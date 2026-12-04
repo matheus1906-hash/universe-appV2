@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import * as ort from 'onnxruntime-node';
+import type * as OrtTypes from 'onnxruntime-node';
 import sharp from 'sharp';
 
 const LAMA_MODEL_URL =
@@ -289,11 +289,13 @@ export async function inpaintLamaOnnx(
     maskTensorData[i] = mask512[i]! > 32 ? 1.0 : 0.0;
   }
 
+  // Carregado sob demanda: evita que uma falha da DLL nativa impeça o app de abrir.
+  const ort: typeof OrtTypes = await import('onnxruntime-node');
   const session = await ort.InferenceSession.create(modelPath, {
     executionProviders: ['cpu'],
   });
 
-  const feeds: Record<string, ort.Tensor> = {
+  const feeds: Record<string, OrtTypes.Tensor> = {
     [session.inputNames[0] ?? 'image']: new ort.Tensor('float32', imgTensorData, [1, 3, SIZE, SIZE]),
     [session.inputNames[1] ?? 'mask']: new ort.Tensor('float32', maskTensorData, [1, 1, SIZE, SIZE]),
   };

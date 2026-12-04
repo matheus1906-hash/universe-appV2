@@ -28,6 +28,9 @@ win:
   target:
     - target: portable
       arch: [x64]
+    - target: zip
+      arch: [x64]
   signAndEditExecutable: false
+  artifactName: Universe-${version}-win-${arch}.${ext}
 portable:
   artifactName: Universe-${version}-portable.exe

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { createReadStream, statSync } from 'node:fs';
+import { appendFileSync, createReadStream, mkdirSync, statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -13,8 +13,40 @@ import { JobRunner } from './job-runner';
 import { OfflineLicenseManager } from './license';
 import { sanitizeFilename } from './security';
 import { LocalStorageManager } from './storage';
-import { probeMediaFile } from './tools/media';
-import { ALL_EXECUTORS } from './tools/registry';
+import type { ToolExecutor } from './job-runner';
+
+/**
+ * Registra qualquer erro fatal do processo principal em um arquivo e mostra uma mensagem,
+ * em vez de o app simplesmente não abrir (principalmente no build portable do Windows).
+ */
+function reportFatal(where: string, err: unknown): void {
+  const detail = err instanceof Error ? `${err.message}\n\n${err.stack ?? ''}` : String(err);
+  let logPath = '';
+  try {
+    logPath = path.join(app.getPath('userData'), 'universe-erro.log');
+    mkdirSync(path.dirname(logPath), { recursive: true });
+    appendFileSync(
+      logPath,
+      `[${new Date().toISOString()}] ${where}\n${detail}\n\n`,
+      'utf8',
+    );
+  } catch {
+    // sem log em disco; a mensagem abaixo ainda aparece
+  }
+  dialog.showErrorBox(
+    'Universe — erro',
+    `${where}\n\n${detail.slice(0, 1500)}${logPath ? `\n\nLog salvo em:\n${logPath}` : ''}`,
+  );
+}
+
+process.on('uncaughtException', (err) => reportFatal('Erro inesperado no processo principal', err));
+process.on('unhandledRejection', (err) => reportFatal('Erro inesperado (promise)', err));
+
+// Ferramentas (sharp, PDF, IA…) são carregadas depois da janela, para que uma falha de módulo
+// nativo não impeça o app de abrir.
+let toolsModule: Promise<typeof import('./tools/registry')> | undefined;
+const loadTools = () => (toolsModule ??= import('./tools/registry'));
+const loadMedia = () => import('./tools/media');
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -350,8 +382,8 @@ function registerIpcHandlers(
     return buf.toString('base64');
   });
 
-  ipcMain.handle(IPC_CHANNELS.MEDIA_PROBE, (_evt, filePath: string) =>
-    probeMediaFile(engines, filePath),
+  ipcMain.handle(IPC_CHANNELS.MEDIA_PROBE, async (_evt, filePath: string) =>
+    (await loadMedia()).probeMediaFile(engines, filePath),
   );
 
   ipcMain.handle(IPC_CHANNELS.MEDIA_REGISTER_PREVIEW, async (_evt, filePath: string) => {
@@ -390,6 +422,14 @@ function registerIpcHandlers(
 }
 
 app.whenReady().then(async () => {
+  try {
+    await startApp();
+  } catch (err) {
+    reportFatal('Falha ao iniciar o Universe', err);
+  }
+});
+
+async function startApp(): Promise<void> {
   const dataDir = path.join(app.getPath('userData'), 'universe-data');
   const storage = new LocalStorageManager(dataDir);
   await storage.init();
@@ -399,10 +439,12 @@ app.whenReady().then(async () => {
 
   const engines = new EngineManager(dataDir);
   const license = new OfflineLicenseManager({ dataDir });
+  // Preenchido assim que as ferramentas terminam de carregar (logo após a janela abrir).
+  const executors: Record<string, ToolExecutor> = {};
   const runner = new JobRunner(
     storage,
     engines,
-    ALL_EXECUTORS,
+    executors,
     (event) => {
       mainWindow?.webContents.send(IPC_CHANNELS.JOB_PROGRESS, event);
     },
@@ -417,7 +459,13 @@ app.whenReady().then(async () => {
       void createWindow();
     }
   });
-});
+
+  try {
+    Object.assign(executors, (await loadTools()).ALL_EXECUTORS);
+  } catch (err) {
+    reportFatal('Falha ao carregar as ferramentas (módulos nativos)', err);
+  }
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
