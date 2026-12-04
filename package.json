@@ -13,36 +13,31 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "postinstall": "node scripts/ensure-electron.mjs",
-    "license:keygen": "node scripts/license-keygen.mjs"
+    "license:keygen": "node scripts/license-keygen.mjs",
+    "dist:win": "electron-vite build && electron-builder --win portable --x64"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.5.1",
     "@huggingface/transformers": "^4.3.2",
-    "@react-three/drei": "^10.0.8",
-    "@react-three/fiber": "^9.1.2",
     "adm-zip": "^0.5.16",
     "diff": "^7.0.0",
     "docx": "^9.16.2",
     "exceljs": "^4.4.0",
     "heic-convert": "^2.1.0",
     "jsqr": "^1.4.0",
-    "lucide-react": "^0.487.0",
     "mammoth": "^1.13.0",
-    "motion": "^12.6.3",
     "onnxruntime-node": "1.30.0",
     "papaparse": "^5.5.2",
     "pdfjs-dist": "^4.10.38",
     "pptxgenjs": "^4.0.1",
     "qrcode": "^1.5.4",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
     "sharp": "^0.33.5",
     "tar-stream": "^3.1.7",
-    "tesseract.js": "^7.0.0",
-    "three": "^0.175.0",
-    "zustand": "^5.0.3"
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@react-three/drei": "^10.0.8",
+    "@react-three/fiber": "^9.1.2",
     "@types/adm-zip": "^0.5.7",
     "@types/diff": "^7.0.2",
     "@types/node": "^22.14.0",
@@ -54,9 +49,16 @@
     "@types/three": "^0.175.0",
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^35.1.5",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^3.1.0",
+    "lucide-react": "^0.487.0",
+    "motion": "^12.6.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "three": "^0.175.0",
     "typescript": "^5.8.2",
     "vite": "^6.2.5",
-    "vitest": "^3.1.1"
+    "vitest": "^3.1.1",
+    "zustand": "^5.0.3"
   }
 }

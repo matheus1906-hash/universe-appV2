@@ -12,3 +12,8 @@ onlyBuiltDependencies:
   - onnxruntime-node
   - protobufjs
   - tesseract.js
+# Baixa também os binários nativos do Windows (sharp, canvas) para gerar o build portable a partir do Linux/macOS.
+supportedArchitectures:
+  os: [current, win32]
+  cpu: [current, x64]
+  libc: [current]

@@ -4,3 +4,5 @@ dist/
 .DS_Store
 *.log
 .universe-tmp/
+build-resources/engines/
+release/

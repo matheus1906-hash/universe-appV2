@@ -92,6 +92,17 @@ async function probeVersion(binPath: string, versionArgs: string[]): Promise<str
   }
 }
 
+/**
+ * Pasta de motores empacotados junto com o app (build portable/instalado):
+ * <resources>/engines/<comando>[.exe]. Ignorada quando não existe (modo dev).
+ */
+function bundledCandidates(commands: string[]): string[] {
+  const resources = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
+  if (!resources) return [];
+  const ext = process.platform === 'win32' ? '.exe' : '';
+  return commands.map((cmd) => path.join(resources, 'engines', `${cmd}${ext}`));
+}
+
 async function findCommand(
   commands: string[],
   versionArgs: string[],
@@ -106,6 +117,16 @@ async function findCommand(
       }
     } catch {
       // fall through to system PATH
+    }
+  }
+
+  for (const candidate of bundledCandidates(commands)) {
+    try {
+      await fs.access(candidate);
+      const version = await probeVersion(candidate, versionArgs);
+      if (version) return { path: candidate, version };
+    } catch {
+      // não empacotado: segue para os próximos locais
     }
   }
 

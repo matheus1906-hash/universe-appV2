@@ -1,0 +1,33 @@
+appId: com.universe.app
+productName: Universe
+directories:
+  output: release
+  buildResources: build-resources
+files:
+  - out/**/*
+  - package.json
+  - "!**/*.map"
+  # Só os binários nativos do Windows x64 (o resto só aumenta o .exe)
+  - "!**/node_modules/onnxruntime-node/bin/napi-v*/{darwin,linux}/**"
+  - "!**/node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**"
+  - "!**/node_modules/@img/sharp-{linux,libvips-linux}*/**"
+  - "!**/node_modules/@napi-rs/canvas-linux*/**"
+asar: true
+asarUnpack:
+  - "**/*.node"
+  - "**/node_modules/sharp/**/*"
+  - "**/node_modules/@img/**/*"
+  - "**/node_modules/onnxruntime-node/**/*"
+  - "**/node_modules/@napi-rs/**/*"
+npmRebuild: false
+extraResources:
+  - from: build-resources/engines
+    to: engines
+    filter: ["**/*"]
+win:
+  target:
+    - target: portable
+      arch: [x64]
+  signAndEditExecutable: false
+portable:
+  artifactName: Universe-${version}-portable.exe
